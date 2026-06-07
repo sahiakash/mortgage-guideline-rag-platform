@@ -1,0 +1,212 @@
+{
+  "info": {
+    "_postman_id": "62467405-9cd0-464e-bd3d-967587854e4c",
+    "name": "RAG POC API Collection",
+    "description": "RAG POC backend: health, guideline retrieval, grounded RAG answers, and DU XML guideline-derived document checklist generation.\n\nFor `DU XML Document Checklist`, select the DU XML file in the multipart `file` field and pass `agency` as `Fannie_Mae`. Variables: set `baseUrl` to the Spring Boot backend and optionally tune `ragQuery`, `topK`, `agency`, and `currentOnly`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "4419756"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/actuator/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "actuator",
+            "health"
+          ]
+        },
+        "description": "Spring Boot actuator health."
+      },
+      "response": []
+    },
+    {
+      "name": "Retrieve",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"{{ragQuery}}\",\n  \"agency\": \"{{agency}}\",\n  \"sectionId\": null,\n  \"topK\": {{topK}},\n  \"currentOnly\": {{currentOnly}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/rag/retrieve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "rag",
+            "retrieve"
+          ]
+        },
+        "description": "Retrieval-only endpoint. Returns ranked child chunks, parent context, section IDs, scores, and reranker metadata. No LLM call is made."
+      },
+      "response": []
+    },
+    {
+      "name": "Grounded Answer Query",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"query\": \"{{ragQuery}}\",\n  \"agency\": \"{{agency}}\",\n  \"sectionId\": null,\n  \"topK\": {{topK}},\n  \"currentOnly\": {{currentOnly}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/rag/query",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "rag",
+            "query"
+          ]
+        },
+        "description": "Grounded RAG answer endpoint. Uses retrieval, reranking, parent context expansion, Ollama/Gemma generation, JSON validation, citation locking, and audit logging. Allow up to 180 seconds for semantic embedding, reranking, and generation."
+      },
+      "protocolProfileBehavior": {
+        "requestTimeout": 180000
+      },
+      "response": []
+    },
+    {
+      "name": "DU XML Document Checklist",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            },
+            {
+              "key": "agency",
+              "value": "Fannie_Mae",
+              "type": "text"
+            },
+            {
+              "key": "currentOnly",
+              "value": "{{currentOnly}}",
+              "type": "text"
+            },
+            {
+              "key": "topK",
+              "value": "{{checklistTopK}}",
+              "type": "text"
+            },
+            {
+              "key": "includeEvidence",
+              "value": "true",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/rag/document-checklist",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "rag",
+            "document-checklist"
+          ]
+        },
+        "description": "Uploads a DU XML loan application file as multipart form-data field `file` and passes `agency=Fannie_Mae` as a text form field. The response includes loan summary, required document items, triggering XML facts, citations, document age/lookback fields when grounded, warnings, model metadata, and auditId. This is not an official DU conditions engine. Allow up to 180 seconds for retrieval and generation."
+      },
+      "protocolProfileBehavior": {
+        "requestTimeout": 180000
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8088"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "idem-001"
+    },
+    {
+      "key": "loanId",
+      "value": "loan-001"
+    },
+    {
+      "key": "jobId",
+      "value": ""
+    },
+    {
+      "key": "agency",
+      "value": "Fannie_Mae"
+    },
+    {
+      "key": "ragQuery",
+      "value": "IRS Form 4506-C age limit"
+    },
+    {
+      "key": "topK",
+      "value": "5"
+    },
+    {
+      "key": "checklistTopK",
+      "value": "8"
+    },
+    {
+      "key": "currentOnly",
+      "value": "true"
+    },
+    {
+      "key": "guideVersion",
+      "value": "2026-03-04"
+    },
+    {
+      "key": "guidelinePath",
+      "value": "/home/akash.sahi@tavant.com/TouchlessAutomation/Code/tlp-poc/rag-poc/Document/Guideline/FannieMae.pdf"
+    },
+    {
+      "key": "searchQuery",
+      "value": "credit report"
+    },
+    {
+      "key": "searchLimit",
+      "value": "10"
+    },
+    {
+      "key": "loanAuditLimit",
+      "value": "15"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+server:
+  port: ${SERVER_PORT:8088}
+
+spring:
+  application:
+    name: rag-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+rag:
+  embedding:
+    provider: ${RAG_EMBEDDING_PROVIDER:sidecar}
+    model: ${RAG_EMBEDDING_MODEL:BAAI/bge-m3}
+    base-url: ${RAG_EMBEDDING_BASE_URL:http://localhost:8101}
+    timeout-ms: ${RAG_EMBEDDING_TIMEOUT_MS:180000}
+  reranker:
+    enabled: ${RAG_RERANKER_ENABLED:true}
+    base-url: ${RAG_RERANKER_BASE_URL:http://localhost:8101}
+    timeout-ms: ${RAG_RERANKER_TIMEOUT_MS:120000}
+    candidate-pool-size: ${RAG_RERANKER_CANDIDATE_POOL_SIZE:50}
+    retrieval-candidate-pool-size: ${RAG_RERANKER_RETRIEVAL_CANDIDATE_POOL_SIZE:60}
+  ollama:
+    base-url: ${RAG_OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${RAG_OLLAMA_MODEL:gemma4:e2b}
+    timeout-ms: ${RAG_OLLAMA_TIMEOUT_MS:180000}
+    temperature: ${RAG_OLLAMA_TEMPERATURE:0.0}
+  checklist:
+    retrieval-candidate-pool-size: ${RAG_CHECKLIST_RETRIEVAL_CANDIDATE_POOL_SIZE:20}
+    reranker-candidate-pool-size: ${RAG_CHECKLIST_RERANKER_CANDIDATE_POOL_SIZE:10}
+    max-parallel-retrievals: ${RAG_CHECKLIST_MAX_PARALLEL_RETRIEVALS:3}
+    max-evidence-chunks: ${RAG_CHECKLIST_MAX_EVIDENCE_CHUNKS:10}
+    context-characters-per-chunk: ${RAG_CHECKLIST_CONTEXT_CHARACTERS_PER_CHUNK:1200}

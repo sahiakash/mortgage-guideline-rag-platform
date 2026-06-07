@@ -1,0 +1,31 @@
+.venv/
+**/.venv/
+.pycache/
+.pytest_cache/
+**/.pytest_cache/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.class
+target/
+build/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Local model, database, and generated artifact caches
+postgres/
+models/
+*.sqlite
+*.db
+
+# Large/proprietary source documents should be documented, not committed.
+*.pdf
+
+# Keep DU XML test cases local only.
+XML/*.xml
+

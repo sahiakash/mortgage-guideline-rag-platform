@@ -1,0 +1,42 @@
+[
+  {
+    "id": "irs-4506c-age-limit",
+    "query": "IRS Form 4506-C age limit",
+    "agency": "Fannie_Mae",
+    "topK": 5,
+    "currentOnly": true,
+    "expectedSectionIds": ["B3-2-02"]
+  },
+  {
+    "id": "irs-4506c-validity",
+    "query": "How long is IRS Form 4506-C valid after signing?",
+    "agency": "Fannie_Mae",
+    "topK": 5,
+    "currentOnly": true,
+    "expectedSectionIds": ["B3-2-02"]
+  },
+  {
+    "id": "seller-contractual-obligations",
+    "query": "seller contractual obligations",
+    "agency": "Fannie_Mae",
+    "topK": 5,
+    "currentOnly": true,
+    "expectedSectionIds": ["A2-1-01"]
+  },
+  {
+    "id": "principal-residence-ltv",
+    "query": "What are the LTV ratios for a principal residence?",
+    "agency": "Fannie_Mae",
+    "topK": 5,
+    "currentOnly": true,
+    "expectedSectionIds": ["B2-1.2-01"]
+  },
+  {
+    "id": "limited-cash-out-refinance",
+    "query": "limited cash-out refinance requirements",
+    "agency": "Fannie_Mae",
+    "topK": 5,
+    "currentOnly": true,
+    "expectedSectionIds": ["B2-1.3-02"]
+  }
+]

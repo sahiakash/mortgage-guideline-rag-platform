@@ -1,0 +1,108 @@
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg16
+    container_name: rag_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+    ports:
+      - "${POSTGRES_BIND:-127.0.0.1:5432}:5432"
+    volumes:
+      - rag_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  rag-reranker:
+    image: rag-reranker:local
+    build:
+      context: ../rag-platform/reranker-python
+    container_name: rag_reranker
+    restart: unless-stopped
+    environment:
+      RERANKER_PROVIDER: ${RERANKER_PROVIDER:-bge}
+      RERANKER_MODEL: ${RERANKER_MODEL:-BAAI/bge-reranker-base}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-sentence-transformers}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-m3}
+      RAG_PRELOAD_MODELS: ${RAG_PRELOAD_MODELS:-true}
+      HF_HOME: /root/.cache/huggingface
+    ports:
+      - "${RERANKER_BIND:-127.0.0.1:8101}:8101"
+    volumes:
+      - rag_huggingface_cache:/root/.cache/huggingface
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import json, urllib.request; d=json.loads(urllib.request.urlopen('http://127.0.0.1:8101/health', timeout=5).read()); raise SystemExit(0 if (str(d.get('modelsReady')).lower() == 'true' and str(d.get('status')).upper() == 'up') else 1)",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 60
+      start_period: 1200s
+
+  rag-backend:
+    image: rag-backend:local
+    build:
+      context: ../rag-platform/backend-java
+    container_name: rag_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rag-reranker:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      SERVER_PORT: 8088
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-postgres}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      RAG_OLLAMA_BASE_URL: ${RAG_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      RAG_OLLAMA_MODEL: ${RAG_OLLAMA_MODEL:-gemma4:e2b}
+      RAG_OLLAMA_TIMEOUT_MS: ${RAG_OLLAMA_TIMEOUT_MS:-180000}
+      RAG_OLLAMA_TEMPERATURE: ${RAG_OLLAMA_TEMPERATURE:-0.0}
+      RAG_EMBEDDING_PROVIDER: ${RAG_EMBEDDING_PROVIDER:-sidecar}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-BAAI/bge-m3}
+      RAG_EMBEDDING_BASE_URL: http://rag-reranker:8101
+      RAG_EMBEDDING_TIMEOUT_MS: ${RAG_EMBEDDING_TIMEOUT_MS:-180000}
+      RAG_RERANKER_BASE_URL: http://rag-reranker:8101
+      RAG_RERANKER_ENABLED: ${RAG_RERANKER_ENABLED:-true}
+      RAG_RERANKER_TIMEOUT_MS: ${RAG_RERANKER_TIMEOUT_MS:-120000}
+      RAG_RERANKER_CANDIDATE_POOL_SIZE: ${RAG_RERANKER_CANDIDATE_POOL_SIZE:-50}
+      RAG_RERANKER_RETRIEVAL_CANDIDATE_POOL_SIZE: ${RAG_RERANKER_RETRIEVAL_CANDIDATE_POOL_SIZE:-60}
+      RAG_CHECKLIST_RETRIEVAL_CANDIDATE_POOL_SIZE: ${RAG_CHECKLIST_RETRIEVAL_CANDIDATE_POOL_SIZE:-20}
+      RAG_CHECKLIST_RERANKER_CANDIDATE_POOL_SIZE: ${RAG_CHECKLIST_RERANKER_CANDIDATE_POOL_SIZE:-10}
+      RAG_CHECKLIST_MAX_PARALLEL_RETRIEVALS: ${RAG_CHECKLIST_MAX_PARALLEL_RETRIEVALS:-3}
+      RAG_CHECKLIST_MAX_EVIDENCE_CHUNKS: ${RAG_CHECKLIST_MAX_EVIDENCE_CHUNKS:-10}
+      RAG_CHECKLIST_CONTEXT_CHARACTERS_PER_CHUNK: ${RAG_CHECKLIST_CONTEXT_CHARACTERS_PER_CHUNK:-1200}
+    ports:
+      - "${BACKEND_BIND:-127.0.0.1:8088}:8088"
+
+  rag-ingestion:
+    profiles:
+      - ingestion
+    image: rag-ingestion:local
+    build:
+      context: ../rag-platform/ingestion-python
+    container_name: rag_ingestion
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-postgres}
+    volumes:
+      - ../:/workspace:ro
+    working_dir: /app
+
+volumes:
+  rag_postgres_data:
+  rag_huggingface_cache:
